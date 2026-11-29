@@ -104,10 +104,10 @@ function verify_semantic_case(case, logdir; download = Downloads.download, solve
     return (; case, res, diffeq_retcode = retcode)
 end
 
-function verify_semantic_cases(cases, logdir; solver = solve)
+function verify_semantic_cases(cases, logdir; download = Downloads.download, solver = solve)
     report = DataFrame(case = String[], res = Bool[], diffeq_retcode = String[])
     for case in cases
-        push!(report, verify_semantic_case(case, logdir; solver))
+        push!(report, verify_semantic_case(case, logdir; download, solver))
     end
     CSV.write(joinpath(logdir, "test_suite_$(first(cases))-$(last(cases)).csv"), report)
     return report
@@ -159,12 +159,20 @@ end
     @test matches_semantic_reference(reordered, reordered, 1.0e-9, 3.0e-2)
     @test !matches_semantic_reference(wrong[:, names(reordered)], reordered, 1.0e-9, 3.0e-2)
 
-    function unavailable(url, io)
-        @test occursin("/$fixture_revision/", url)
-        response = Downloads.Response(nothing, url, 0, "", Pair{String, String}[])
-        throw(Downloads.RequestError(url, 6, "Could not resolve host", response))
-    end
-    mktempdir() do logdir
-        @test_throws Downloads.RequestError verify_semantic_case("00026", logdir; download = unavailable)
+    for (case, suffix) in (("00007", "-sbml-l3v2.xml"), ("00026", "-settings.txt"), ("00026", "-results.csv"))
+        function unavailable(url, io)
+            @test occursin("/$fixture_revision/", url)
+            if endswith(url, suffix)
+                response = Downloads.Response(nothing, url, 0, "", Pair{String, String}[])
+                throw(Downloads.RequestError(url, 6, "Could not resolve host", response))
+            end
+            write(io, "start: 0\nabsolute: 0.0001\nrelative: 0.0001\nconcentration:\n")
+            return io
+        end
+
+        mktempdir() do logdir
+            @test_throws Downloads.RequestError verify_semantic_cases([case], logdir; download = unavailable)
+            @test isempty(readdir(logdir))
+        end
     end
 end
