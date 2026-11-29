@@ -17,7 +17,7 @@ struct DefaultImporter end
 """
     ReactionSystemImporter()
 
-Select conversion of an SBML file to a completed `Catalyst.ReactionSystem`.
+Select conversion of an SBML file to a `Catalyst.ReactionSystem`.
 
 # Examples
 
@@ -30,7 +30,7 @@ struct ReactionSystemImporter end
 """
     ODESystemImporter()
 
-Select conversion of an SBML file to a completed `ModelingToolkit.ODESystem`.
+Select conversion of an SBML file to a `ModelingToolkit.ODESystem`.
 
 # Examples
 
@@ -70,9 +70,9 @@ function SBML.readSBML(sbmlfile::String, ::DefaultImporter)  # Returns an SBML.M
 end
 
 """
-    readSBML(sbmlfile::String, ::ReactionSystemImporter; kwargs...)
+    readSBML(sbmlfile::String, ::ReactionSystemImporter; complete_system = true, kwargs...)
 
-Import an SBML file as a completed `Catalyst.ReactionSystem`.
+Import an SBML file as a `Catalyst.ReactionSystem`.
 
 # Arguments
 
@@ -81,11 +81,12 @@ Import an SBML file as a completed `Catalyst.ReactionSystem`.
 
 # Keywords
 
+- `complete_system::Bool = true`: complete the reaction system. Set to `false` for composition.
 - `kwargs...`: forwarded to `Catalyst.ReactionSystem`.
 
 # Returns
 
-- `Catalyst.ReactionSystem`: the completed reaction system.
+- `Catalyst.ReactionSystem`: the imported reaction system.
 
 # Examples
 
@@ -94,13 +95,13 @@ reaction_system = readSBML("model.xml", ReactionSystemImporter())
 ```
 """
 function SBML.readSBML(sbmlfile::String, ::ReactionSystemImporter; kwargs...)  # Returns a Catalyst.ReactionSystem
-    return ReactionSystem(readSBML(sbmlfile::String, DefaultImporter()), kwargs...)
+    return ReactionSystem(readSBML(sbmlfile, DefaultImporter()); kwargs...)
 end
 
 """
-    readSBML(sbmlfile::String, ::ODESystemImporter; include_zero_odes = true, kwargs...)
+    readSBML(sbmlfile::String, ::ODESystemImporter; include_zero_odes = true, complete_system = true, kwargs...)
 
-Import an SBML file as a completed `ModelingToolkit.ODESystem`.
+Import an SBML file as a `ModelingToolkit.ODESystem`.
 
 # Arguments
 
@@ -110,11 +111,12 @@ Import an SBML file as a completed `ModelingToolkit.ODESystem`.
 # Keywords
 
 - `include_zero_odes::Bool = true`: retain equations with zero right-hand sides.
+- `complete_system::Bool = true`: complete the ODE system. Set to `false` for composition.
 - `kwargs...`: forwarded while constructing the intermediate reaction system.
 
 # Returns
 
-- `ModelingToolkit.ODESystem`: the completed ODE system.
+- `ModelingToolkit.ODESystem`: the imported ODE system.
 
 # Examples
 
@@ -122,21 +124,14 @@ Import an SBML file as a completed `ModelingToolkit.ODESystem`.
 ode_system = readSBML("model.xml", ODESystemImporter())
 ```
 """
-function SBML.readSBML(
-        sbmlfile::String, ::ODESystemImporter;
-        include_zero_odes::Bool = true, kwargs...
-    )  # Returns an MTK.ODESystem
-    odesys = _rs_to_odesys(
-        readSBML(sbmlfile, ReactionSystemImporter(); kwargs...);
-        include_zero_odes
-    )
-    return complete(odesys)
+function SBML.readSBML(sbmlfile::String, ::ODESystemImporter; kwargs...)  # Returns an MTK.ODESystem
+    return ODESystem(readSBML(sbmlfile, DefaultImporter()); kwargs...)
 end
 
 """
-    ReactionSystem(model::SBML.Model; kwargs...)
+    ReactionSystem(model::SBML.Model; complete_system = true, kwargs...)
 
-Convert an `SBML.Model` to a completed `Catalyst.ReactionSystem`.
+Convert an `SBML.Model` to a `Catalyst.ReactionSystem`.
 
 # Arguments
 
@@ -144,11 +139,12 @@ Convert an `SBML.Model` to a completed `Catalyst.ReactionSystem`.
 
 # Keywords
 
+- `complete_system::Bool = true`: complete the reaction system. Set to `false` for composition.
 - `kwargs...`: forwarded to `Catalyst.ReactionSystem`.
 
 # Returns
 
-- `Catalyst.ReactionSystem`: the completed reaction system.
+- `Catalyst.ReactionSystem`: the imported reaction system.
 
 # Examples
 
@@ -157,7 +153,7 @@ model = readSBML("model.xml", DefaultImporter())
 reaction_system = ReactionSystem(model)
 ```
 """
-function Catalyst.ReactionSystem(model::SBML.Model; kwargs...)  # Todo: requires unique parameters (i.e. SBML must have been imported with localParameter promotion in libSBML)
+function Catalyst.ReactionSystem(model::SBML.Model; complete_system::Bool = true, kwargs...)  # Todo: requires unique parameters (i.e. SBML must have been imported with localParameter promotion in libSBML)
     # length(model.events) > 0 ? error("Model contains events. Please import with `ODESystem(model)`") : nothing  @Anand: how to suppress this when called from ODESystem
     rxs = get_reactions(model)
     u0map, parammap, initial_assignment_map = get_mappings(model)
@@ -214,7 +210,7 @@ function Catalyst.ReactionSystem(model::SBML.Model; kwargs...)  # Todo: requires
         get_events(model);
         kwargs...
     )
-    return complete(rs)  # Todo: maybe add a `complete=True` kwarg
+    return complete_system ? complete(rs) : rs
 end
 
 # Catalyst v16 distinguishes immutable symbolic bindings from overridable initial values.
@@ -256,9 +252,9 @@ else
 end
 
 """
-    ODESystem(model::SBML.Model; include_zero_odes = true, kwargs...)
+    ODESystem(model::SBML.Model; include_zero_odes = true, complete_system = true, kwargs...)
 
-Convert an `SBML.Model` to a completed `ModelingToolkit.ODESystem`.
+Convert an `SBML.Model` to a `ModelingToolkit.ODESystem`.
 
 # Arguments
 
@@ -267,11 +263,12 @@ Convert an `SBML.Model` to a completed `ModelingToolkit.ODESystem`.
 # Keywords
 
 - `include_zero_odes::Bool = true`: retain equations with zero right-hand sides.
+- `complete_system::Bool = true`: complete the ODE system. Set to `false` for composition.
 - `kwargs...`: forwarded while constructing the intermediate reaction system.
 
 # Returns
 
-- `ModelingToolkit.ODESystem`: the completed ODE system.
+- `ModelingToolkit.ODESystem`: the imported ODE system.
 
 # Examples
 
@@ -282,11 +279,11 @@ ode_system = ODESystem(model)
 """
 function ModelingToolkit.ODESystem(
         model::SBML.Model; include_zero_odes::Bool = true,
-        kwargs...
+        complete_system::Bool = true, kwargs...
     )
-    rs = ReactionSystem(model; kwargs...)
-    odesys = _rs_to_odesys(rs; include_zero_odes = include_zero_odes)
-    return complete(odesys)
+    rs = ReactionSystem(model; complete_system = false, kwargs...)
+    odesys = _rs_to_odesys(complete(rs); include_zero_odes)
+    return complete_system ? complete(odesys) : odesys
 end
 
 # Catalyst v16 / MTK v11 removed the `convert(ODESystem, rs; ...)` path: ODESystem
