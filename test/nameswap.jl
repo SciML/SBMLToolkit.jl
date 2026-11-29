@@ -13,12 +13,13 @@ using Test
 
         reaction_id = only(keys(model.reactions))
         source = model.reactions[reaction_id]
-        roundtrip = readSBMLFromString(writeSBML(labeled)).reactions[reaction_id]
-        @test keys(roundtrip.kinetic_parameters) == keys(source.kinetic_parameters)
+        roundtrip = readSBMLFromString(writeSBML(labeled))
+        reaction = roundtrip.reactions[reaction_id]
+        @test keys(reaction.kinetic_parameters) == keys(source.kinetic_parameters)
         @test SBML.interpret_math(
-            roundtrip.kinetic_math;
-            map_ident = x -> haskey(roundtrip.kinetic_parameters, x.id) ?
-                roundtrip.kinetic_parameters[x.id].value : model.species[x.id].initial_concentration
+            reaction.kinetic_math;
+            map_ident = x -> haskey(reaction.kinetic_parameters, x.id) ?
+                reaction.kinetic_parameters[x.id].value : roundtrip.species[x.id].initial_concentration
         ) == 5.0
     end
 
@@ -43,7 +44,17 @@ using Test
                     kinetic_math = difference, reversible = false
                 )
             ),
-            rules = [SBML.AlgebraicRule(SBML.MathApply("-", SBML.Math[SBML.MathIdent("q"), difference]))]
+            rules = [SBML.AlgebraicRule(SBML.MathApply("-", SBML.Math[SBML.MathIdent("q"), difference]))],
+            events = [
+                "reset" => SBML.Event(;
+                    use_values_from_trigger_time = true,
+                    trigger = SBML.Trigger(;
+                        persistent = true, initial_value = true,
+                        math = SBML.MathApply("gt", SBML.Math[SBML.MathIdent("s2"), SBML.MathVal(0.5)])
+                    ),
+                    event_assignments = [SBML.EventAssignment(; variable = "s2", math = SBML.MathIdent("p2"))]
+                ),
+            ]
         )
         source_xml = writeSBML(model)
         labeled = SBMLToolkit.fix_simbio_names(model)
@@ -68,6 +79,35 @@ using Test
             value(x) = checked.parameters[x.id].value
             @test SBML.interpret_math(reaction.kinetic_math; map_ident = value) == 1.0
             @test SBML.interpret_math(only(checked.rules).math; map_ident = value) == 0.0
+            event_id, event = only(checked.events)
+            @test event_id == "reset"
+            @test SBML.interpret_math(
+                event.trigger.math;
+                map_ident = x -> checked.species[x.id].initial_amount
+            )
+            assignment = only(event.event_assignments)
+            @test assignment.variable == "s2"
+            @test SBML.interpret_math(assignment.math; map_ident = value) == 3.0
         end
+    end
+
+    @testset "Missing and empty names" begin
+        model = SBML.Model(;
+            compartments = Dict(
+                "unnamed_cell" => SBML.Compartment(),
+                "empty_cell" => SBML.Compartment(; name = "")
+            ),
+            species = Dict(
+                "s1" => SBML.Species(; name = "A", compartment = "unnamed_cell"),
+                "s2" => SBML.Species(; name = "B", compartment = "empty_cell"),
+                "s3" => SBML.Species(; compartment = "unnamed_cell"),
+                "s4" => SBML.Species(; name = "", compartment = "empty_cell")
+            )
+        )
+        labeled = SBMLToolkit.fix_simbio_names(model)
+        @test labeled.species["s1"].name == "unnamed_cell₊A"
+        @test labeled.species["s2"].name == "empty_cell₊B"
+        @test isnothing(labeled.species["s3"].name)
+        @test labeled.species["s4"].name == ""
     end
 end
