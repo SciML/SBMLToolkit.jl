@@ -159,6 +159,12 @@ end
     @test matches_semantic_reference(reordered, reordered, 1.0e-9, 3.0e-2)
     @test !matches_semantic_reference(wrong[:, names(reordered)], reordered, 1.0e-9, 3.0e-2)
 
+    negative_reference = DataFrame(time = [0.0], S1 = [-4.0])
+    at_limit = DataFrame(time = [0.0], S1 = [-3.5])
+    outside_limit = DataFrame(time = [0.0], S1 = [-3.375])
+    @test matches_semantic_reference(at_limit, negative_reference, 0.25, 0.0625)
+    @test !matches_semantic_reference(outside_limit, negative_reference, 0.25, 0.0625)
+
     for (case, suffix) in (("00007", "-sbml-l3v2.xml"), ("00026", "-settings.txt"), ("00026", "-results.csv"))
         function unavailable(url, io)
             @test occursin("/$fixture_revision/", url)
