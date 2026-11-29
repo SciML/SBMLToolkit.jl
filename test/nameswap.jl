@@ -7,13 +7,18 @@ using Test
         path = joinpath(@__DIR__, "data", "simpleModel.sbml")
         model = readSBML(path, set_level_and_version(3, 2))
         labeled = SBMLToolkit.fix_simbio_names(model)
-        @test Set(s.name for s in values(labeled.species)) == Set(["unnamed₊A", "unnamed₊B"])
+        expected_labels = Dict(
+            "mw31016a43_49a9_41bf_8a3f_346484470a6e" => "unnamed₊A",
+            "mw6966d9de_9719_43d5_8fbe_40a117eee9c7" => "unnamed₊B"
+        )
+        @test Dict(id => species.name for (id, species) in labeled.species) == expected_labels
         @test keys(labeled.species) == keys(model.species)
         @test Set(s.name for s in values(model.species)) == Set(["A", "B"])
 
         reaction_id = only(keys(model.reactions))
         source = model.reactions[reaction_id]
         roundtrip = readSBMLFromString(writeSBML(labeled))
+        @test Dict(id => species.name for (id, species) in roundtrip.species) == expected_labels
         reaction = roundtrip.reactions[reaction_id]
         @test keys(reaction.kinetic_parameters) == keys(source.kinetic_parameters)
         @test SBML.interpret_math(
