@@ -87,8 +87,8 @@ function verify_semantic_case(case, logdir; download = Downloads.download, solve
     algorithm = case in ("00170", "00325") ? Rodas5P() : CVODE_BDF()
     absolute = parse(Float64, settings["absolute"])
     relative = parse(Float64, settings["relative"])
-    # Solve more tightly than the comparison threshold to allow for accumulated error.
-    sol = solver(prob, algorithm; abstol = absolute / 10, reltol = relative / 10)
+    # Event localization and accumulated error need headroom below the fixture tolerances.
+    sol = solver(prob, algorithm; abstol = absolute / 1000, reltol = relative / 1000)
     retcode = string(sol.retcode)
     successful_retcode(sol) || return (; case, res = false, diffeq_retcode = retcode)
 
@@ -120,6 +120,7 @@ end
 
     written = CSV.read(joinpath(logdir, "test_suite_00007-00944.csv"), DataFrame; types = String)
     @test only(written.diffeq_retcode[written.case .== "00026"]) == "Success"
+    @test only(report.res[report.case .== "00038"])
     observable = CSV.read(joinpath(logdir, "SBMLTk_00038.csv"), DataFrame)
     @test "S3" in names(observable)
 
