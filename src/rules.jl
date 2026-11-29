@@ -88,7 +88,7 @@ function get_var_and_assignment(model, rule)
         comp.constant == false && sp.only_substance_units == false &&
             begin
             c = create_var(sp.compartment, IV; isbcspecies = true)
-            assignment = c * assignment + var / c * D(c)
+            assignment += var / c * D(c)
         end
     end
     return var, assignment
