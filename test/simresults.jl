@@ -110,7 +110,8 @@ end
 
 @testset "Semantic cases" begin
     cases = lpad.(string.(case_ids), 5, '0')
-    logdir = mkpath(joinpath(@__DIR__, "logs"))
+    logdir = mktempdir(mkpath(joinpath(@__DIR__, "logs")); prefix = "semantic-", cleanup = false)
+    @info "Semantic test reports" logdir
     report = verify_semantic_cases(cases, logdir)
     for row in eachrow(report)
         @testset "Case $(row.case)" begin
@@ -126,9 +127,12 @@ end
 
     unsuccessful(args...; kwargs...) =
         SciMLBase.solution_new_retcode(solve(args...; kwargs...), ReturnCode.MaxIters)
-    failed = verify_semantic_case("00026", logdir; solver = unsuccessful)
-    @test !failed.res
-    @test failed.diffeq_retcode == "MaxIters"
+    mktempdir() do failure_logdir
+        failed = verify_semantic_case("00026", failure_logdir; solver = unsuccessful)
+        @test !failed.res
+        @test failed.diffeq_retcode == "MaxIters"
+        @test isempty(readdir(failure_logdir))
+    end
 end
 
 @testset "Semantic reference validation" begin
@@ -137,6 +141,12 @@ end
     @test !matches_semantic_reference(wrong, expected, 1.0e-9, 3.0e-2)
     @test !matches_semantic_reference(expected[:, ["time", "S1"]], expected, 1.0e-9, 3.0e-2)
     @test !matches_semantic_reference(expected[[2, 1], :], expected, 1.0e-9, 3.0e-2)
+    wrong_observable = copy(expected)
+    wrong_observable.S3[2] = 1.0
+    @test !matches_semantic_reference(wrong_observable, expected, 1.0e-9, 3.0e-2)
+    wrong_time = copy(expected)
+    wrong_time.time[2] += 1.0e-6
+    @test !matches_semantic_reference(wrong_time, expected, 1.0e-9, 3.0e-2)
 
     function unavailable(url, io)
         @test occursin("/$fixture_revision/", url)
