@@ -62,9 +62,12 @@ using Test
         @test labeled.reactions["r"].reactants !== model.reactions["r"].reactants
         @test labeled.reactions["r"].products !== model.reactions["r"].products
         @test labeled.rules !== model.rules
-        @test writeSBML(SBMLToolkit.fix_simbio_names(model)) == writeSBML(labeled)
+        labeled_xml = writeSBML(labeled)
+        @testset "Repeated labeling of the source is deterministic" begin
+            @test writeSBML(SBMLToolkit.fix_simbio_names(model)) == labeled_xml
+        end
 
-        for checked in (labeled, readSBMLFromString(writeSBML(labeled)))
+        for checked in (labeled, readSBMLFromString(labeled_xml))
             @test keys(checked.compartments) == Set(["c"])
             @test keys(checked.species) == Set(["s1", "s2"])
             @test all(s -> s.name == "cell₊A" && s.compartment == "c", values(checked.species))
@@ -81,6 +84,7 @@ using Test
             @test SBML.interpret_math(only(checked.rules).math; map_ident = value) == 0.0
             event_id, event = only(checked.events)
             @test event_id == "reset"
+            @test event.trigger.math.args[1].id == "s2"
             @test SBML.interpret_math(
                 event.trigger.math;
                 map_ident = x -> checked.species[x.id].initial_amount
