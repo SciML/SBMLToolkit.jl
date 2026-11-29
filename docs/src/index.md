@@ -39,15 +39,14 @@ SBML models can be simulated with the following steps (note that `sol` is in abs
 
 ```julia
 using SBMLToolkit, ModelingToolkit, OrdinaryDiffEq
-using Catalyst: ode_model
 
 SBMLToolkit.checksupport_file("my_model.xml")
 mdl = readSBML("my_model.xml", doc -> begin
     set_level_and_version(3, 2)(doc)
     convert_promotelocals_expandfuns(doc)
 end)
-rs = ReactionSystem(mdl; complete_system = false)  # If you want to create a reaction system
-odesys = complete(ode_model(complete(rs)))  # Alternatively: ODESystem(mdl)
+rs = ReactionSystem(mdl)  # If you want to create a reaction system
+odesys = ODESystem(mdl)
 
 tspan = (0.0, 1.0)
 prob = ODEProblem(odesys, [], tspan)
