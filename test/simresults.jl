@@ -54,8 +54,12 @@ function semantic_trajectory(sol, system, model, expected, concentrations)
             sol[symbol, indices]
     end
 
-    actual = DataFrame(time = sol.t[indices])
-    for name in names(expected)[2:end]
+    actual = DataFrame()
+    for name in names(expected)
+        if name == "time"
+            actual[!, name] = sol.t[indices]
+            continue
+        end
         values = sample(name)
         if name in concentrations
             values = values ./ sample(model.species[name].compartment)
@@ -67,7 +71,8 @@ end
 
 function matches_semantic_reference(actual, expected, absolute, relative)
     names(actual) == names(expected) && actual.time == expected.time || return false
-    return all(names(expected)[2:end]) do name
+    return all(names(expected)) do name
+        name == "time" && return true
         all(zip(actual[!, name], expected[!, name])) do (value, reference)
             isfinite(value) && isfinite(reference) &&
                 abs(value - reference) <= absolute + relative * abs(reference)
@@ -99,10 +104,10 @@ function verify_semantic_case(case, logdir; download = Downloads.download, solve
     return (; case, res, diffeq_retcode = retcode)
 end
 
-function verify_semantic_cases(cases, logdir)
+function verify_semantic_cases(cases, logdir; solver = solve)
     report = DataFrame(case = String[], res = Bool[], diffeq_retcode = String[])
     for case in cases
-        push!(report, verify_semantic_case(case, logdir))
+        push!(report, verify_semantic_case(case, logdir; solver))
     end
     CSV.write(joinpath(logdir, "test_suite_$(first(cases))-$(last(cases)).csv"), report)
     return report
@@ -128,10 +133,13 @@ end
     unsuccessful(args...; kwargs...) =
         SciMLBase.solution_new_retcode(solve(args...; kwargs...), ReturnCode.MaxIters)
     mktempdir() do failure_logdir
-        failed = verify_semantic_case("00026", failure_logdir; solver = unsuccessful)
+        failed = only(eachrow(verify_semantic_cases(["00026"], failure_logdir; solver = unsuccessful)))
         @test !failed.res
         @test failed.diffeq_retcode == "MaxIters"
-        @test isempty(readdir(failure_logdir))
+        filename = "test_suite_00026-00026.csv"
+        @test readdir(failure_logdir) == [filename]
+        written_failure = CSV.read(joinpath(failure_logdir, filename), DataFrame; types = String)
+        @test Tuple(only(eachrow(written_failure))) == ("00026", "false", "MaxIters")
     end
 end
 
@@ -147,6 +155,9 @@ end
     wrong_time = copy(expected)
     wrong_time.time[2] += 1.0e-6
     @test !matches_semantic_reference(wrong_time, expected, 1.0e-9, 3.0e-2)
+    reordered = expected[:, ["S1", "time", "S3"]]
+    @test matches_semantic_reference(reordered, reordered, 1.0e-9, 3.0e-2)
+    @test !matches_semantic_reference(wrong[:, names(reordered)], reordered, 1.0e-9, 3.0e-2)
 
     function unavailable(url, io)
         @test occursin("/$fixture_revision/", url)
