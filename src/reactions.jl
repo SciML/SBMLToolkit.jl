@@ -58,7 +58,7 @@ end
 
 function add_reaction!(
         rxs::Vector{Reaction},
-        kl::Num,
+        kl::Real,
         reactant_references::Vector{SBML.SpeciesReference},
         product_references::Vector{SBML.SpeciesReference},
         model::SBML.Model;
@@ -172,6 +172,13 @@ function use_rate(
         our = true
     end
     return (kl, our)
+end
+
+function use_rate(
+        kl::Real, ::Union{Vector{Num}, Nothing},
+        ::Union{Vector{<:Real}, Nothing}
+    )
+    return (kl, true)
 end
 
 """
