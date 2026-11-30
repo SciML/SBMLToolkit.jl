@@ -222,10 +222,10 @@ version = "1.13.0"
 
 [[deps.Catalyst]]
 deps = ["Combinatorics", "DataStructures", "DiffEqBase", "DocStringExtensions", "DynamicQuantities", "EnumX", "Graphs", "JumpProcesses", "LaTeXStrings", "Latexify", "LinearAlgebra", "MacroTools", "ModelingToolkitBase", "Parameters", "Reexport", "RuntimeGeneratedFunctions", "SciMLBase", "SciMLPublic", "Setfield", "SparseArrays", "SymbolicIndexingInterface", "SymbolicUtils", "Symbolics"]
-git-tree-sha1 = "8ade6c7ec320506e9d54d4245d431b9706e40f48"
+git-tree-sha1 = "8751400ffa621a3453c26dce396a6538e4ed8596"
 registries = "General"
 uuid = "479239e8-5488-4da2-87a7-35f2df7eef83"
-version = "17.0.3"
+version = "17.1.0"
 
     [deps.Catalyst.extensions]
     CatalystBifurcationKitExtension = "BifurcationKit"
@@ -995,10 +995,10 @@ version = "1.4.1"
 
 [[deps.Latexify]]
 deps = ["Format", "Ghostscript_jll", "InteractiveUtils", "LaTeXStrings", "MacroTools", "Markdown", "OrderedCollections", "Requires"]
-git-tree-sha1 = "4fdaae213cf482f9a67c198b227a09330fc379b4"
+git-tree-sha1 = "7dae52366a4ee711e1d1f453247efea2cb347838"
 registries = "General"
 uuid = "23fbe1c1-3f47-55db-b15f-69d7ec21a316"
-version = "0.16.16"
+version = "0.16.17"
 
     [deps.Latexify.extensions]
     DataFramesExt = "DataFrames"
@@ -1702,7 +1702,7 @@ version = "1.6.0"
 deps = ["Catalyst", "ModelingToolkit", "PrecompileTools", "SBML", "SymbolicUtils", "Symbolics"]
 path = "/home/runner/_work/SBMLToolkit.jl/SBMLToolkit.jl"
 uuid = "86080e66-c8ac-44c2-a1a0-9adaadfe4a4e"
-version = "0.1.44"
+version = "0.1.45"
 
 [[deps.SBML_jll]]
 deps = ["Artifacts", "JLLWrappers", "Libdl", "XML2_jll", "Zlib_jll"]
