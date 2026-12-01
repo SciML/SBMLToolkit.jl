@@ -328,3 +328,29 @@ end
     # The reset preserves amount 6 and raises the concentration from 2 to 6.
     @test isapprox(sol(1.5; idxs = sys.S), 9.75; atol = 1.0e-8, rtol = 0)
 end
+
+@testset "Event assignments use the values from before the event" begin
+    file = joinpath(@__DIR__, "data", "event_pre_event_values.xml")
+    model = readSBMLFromString(read(file, String), SBMLToolkit.importdefaults)
+    sys = mtkcompile(ODESystem(model))
+    times = [0.5, 1.5, 2.5, 3.0]
+    prob = ODEProblem(sys, [], (0.0, 3.0))
+    sol = solve(prob, Tsit5(); saveat = times, abstol = 1.0e-11, reltol = 1.0e-11)
+
+    a_before_swap = (10 * exp(-1) + 10) * exp(-1)
+    b_before_swap = 4 * exp(-1)
+    a_true = [
+        10 * exp(-0.5), (10 * exp(-1) + 10) * exp(-0.5),
+        b_before_swap * exp(-0.5), b_before_swap * exp(-1),
+    ]
+    b_true = [
+        4 * exp(-0.25), 4 * exp(-0.75),
+        a_before_swap * exp(-0.25), a_before_swap * exp(-0.5),
+    ]
+
+    @test successful_retcode(sol)
+    for (t, a, b) in zip(times, a_true, b_true)
+        @test isapprox(sol(t; idxs = sys.A), a; atol = 1.0e-8, rtol = 0)
+        @test isapprox(sol(t; idxs = sys.B), b; atol = 1.0e-8, rtol = 0)
+    end
+end

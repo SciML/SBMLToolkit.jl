@@ -26,7 +26,7 @@ function get_events(model)  # Todo: implement up or downpass and parameters
                 Symbolics.unwrap(interpret_as_num(math, model)),
                 subsdict
             )
-            effect = var ~ math
+            effect = var ~ Pre(math)
             push!(mtk_evas, effect)
         end
         push!(mtk_evs, trig => mtk_evas)
