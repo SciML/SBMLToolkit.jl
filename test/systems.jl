@@ -324,7 +324,7 @@ end
     @test successful_retcode(sol)
     @test isapprox(sol(0.5; idxs = sys.cell), 2.5; atol = 1.0e-8, rtol = 0)
     @test isapprox(sol(1.5; idxs = sys.cell), 1.5; atol = 1.0e-8, rtol = 0)
-    @test isapprox(sol(0.5; idxs = sys.S), 3.75; atol = 1.0e-8, rtol = 0)
+    @test isapprox(sol(0.5; idxs = sys.S), 3.75; atol = 5.0e-12, rtol = 0)
     # The reset preserves amount 6 and raises the concentration from 2 to 6.
-    @test isapprox(sol(1.5; idxs = sys.S), 9.75; atol = 1.0e-8, rtol = 0)
+    @test isapprox(sol(1.5; idxs = sys.S), 9.75; atol = 5.0e-12, rtol = 0)
 end
