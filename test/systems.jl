@@ -307,7 +307,24 @@ end
         n = floor(Int, t / log(10))
         s1 = exp(-(t - n * log(10)))
         s2 = 1 + 0.9n - s1
+        p = n == 0 ? t : 1 + t - n * log(10)
         @test isapprox(sol(t; idxs = sys.S1), s1; atol = 1.0e-8, rtol = 0)
         @test isapprox(sol(t; idxs = sys.S2), s2; atol = 1.0e-8, rtol = 0)
+        @test isapprox(sol(t; idxs = sys.p), p; atol = 1.0e-8, rtol = 0)
     end
+end
+
+@testset "Species rate rule in a growing compartment with a reset" begin
+    file = joinpath(@__DIR__, "data", "growing_compartment_event_reset.xml")
+    sys = mtkcompile(readSBML(file, ODESystemImporter()))
+    times = [0.5, 1.5]
+    prob = ODEProblem(sys, [], (0.0, 2.0))
+    sol = solve(prob, Tsit5(); saveat = times, abstol = 1.0e-11, reltol = 1.0e-11)
+
+    @test successful_retcode(sol)
+    @test isapprox(sol(0.5; idxs = sys.cell), 2.5; atol = 1.0e-8, rtol = 0)
+    @test isapprox(sol(1.5; idxs = sys.cell), 1.5; atol = 1.0e-8, rtol = 0)
+    @test isapprox(sol(0.5; idxs = sys.S), 3.75; atol = 1.0e-8, rtol = 0)
+    # The reset preserves amount 6 and raises the concentration from 2 to 6.
+    @test isapprox(sol(1.5; idxs = sys.S), 9.75; atol = 1.0e-8, rtol = 0)
 end
