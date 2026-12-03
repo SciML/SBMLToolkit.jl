@@ -404,3 +404,20 @@ end
         @test isapprox(sol(t; idxs = sys.B), b; atol = 1.0e-8, rtol = 0)
     end
 end
+
+@testset "Event concentration reset uses the assigned compartment size" begin
+    @testset "$order" for order in ("compartment_first", "species_first")
+        file = joinpath(@__DIR__, "data", "growing_compartment_event_reset_$order.xml")
+        model = readSBMLFromString(read(file, String), SBMLToolkit.importdefaults)
+        for odesys in (ODESystem(model), Catalyst.ode_model(ReactionSystem(model)))
+            sys = mtkcompile(odesys)
+            prob = ODEProblem(sys, [], (0.0, 2.0))
+            sol = solve(prob, Tsit5(); saveat = [1.5], abstol = 1.0e-11, reltol = 1.0e-11)
+
+            @test successful_retcode(sol)
+            @test sol(1.5; idxs = sys.cell) ≈ 1.5
+            # Half a time unit after the reset, the concentration is 5.5 and the volume is 1.5.
+            @test sol(1.5; idxs = sys.S) ≈ 8.25
+        end
+    end
+end

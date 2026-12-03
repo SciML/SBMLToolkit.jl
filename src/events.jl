@@ -12,14 +12,15 @@ function get_events(model)  # Todo: implement up or downpass and parameters
             trigger.args,
         )
         trig = [lhs ~ rhs]
+        assignments = Dict(eva.variable => eva.math for eva in e.event_assignments)
         mtk_evas = Equation[]
         for eva in e.event_assignments
             math = eva.math
-            if haskey(model.species, eva.variable)
-                vc = get_volume_correction(model, eva.variable)
-                if !isnothing(vc)
-                    math = SBML.MathApply("*", [SBML.MathIdent(vc), math])
-                end
+            compartment = get_volume_correction(model, eva.variable)
+            if !isnothing(compartment)
+                # The compartment assignment gives its post-event size using pre-event values.
+                volume = get(assignments, compartment, SBML.MathIdent(compartment))
+                math = SBML.MathApply("*", [volume, math])
             end
             var = create_var(eva.variable, IV; irreducible = true)
             math = substitute(
