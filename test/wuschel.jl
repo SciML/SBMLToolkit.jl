@@ -28,7 +28,9 @@ if sbml !== nothing
     @test length(unknowns(sys)) == 1012
     #ssys = mtkcompile(sys)  # Todo: Figure out why this complains about ExtraVariablesSystemException
     prob = ODEProblem(sys, [], (0, 10.0))
-    solve(prob, Tsit5(), save_everystep = false)
+    sol = solve(prob, Tsit5(), save_everystep = false)
+    @test successful_retcode(sol)
+    @test last(sol.t) == 10.0
 else
     @test_skip false
 end

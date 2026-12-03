@@ -269,6 +269,56 @@ ns = SBMLToolkit.netstoich("s1", r)
 @test readSBML(sbmlfile, ReactionSystemImporter()) isa ReactionSystem
 @test readSBML(sbmlfile, ODESystemImporter()) isa ODESystem
 
+@testset "Standalone SBML imports" begin
+    model = readSBML(sbmlfile, DefaultImporter())
+    for sys in (
+            ReactionSystem(model), readSBML(sbmlfile, ReactionSystemImporter()),
+            ODESystem(model), readSBML(sbmlfile, ODESystemImporter()),
+        )
+        @test ModelingToolkit.iscomplete(sys)
+        @test ODEProblem(sys, [], (0.0, 1.0)) isa ODEProblem
+    end
+end
+
+@testset "Deferred SBML completion" begin
+    rs = readSBML(sbmlfile, ReactionSystemImporter(); name = :child, complete_system = false)
+    @test nameof(rs) == :child
+    @test !ModelingToolkit.iscomplete(rs)
+
+    xml = replace(read(sbmlfile, String), "size=\"2\"" => "size=\"4\"")
+    model = readSBMLFromString(xml)
+    left = readSBML(sbmlfile, ODESystemImporter(); name = :left, complete_system = false)
+    right = ODESystem(model; name = :right, complete_system = false)
+    @test !ModelingToolkit.iscomplete(left)
+    @test !ModelingToolkit.iscomplete(right)
+    @test !isequal(left.s1, right.s1)
+
+    @variables z(IV) = 0.0
+    Dz = default_time_deriv()(z)
+    @named coupled = ModelingToolkit.System([Dz ~ right.s1 - left.s1], IV; systems = [left, right])
+    sys = mtkcompile(coupled)
+    times = 0:0.25:1
+    prob = ODEProblem(sys, [], (0.0, 1.0))
+    @test prob.ps[left.c1] == 2.0
+    @test prob.ps[right.c1] == 4.0
+    sol = solve(prob, Tsit5(); saveat = times, abstol = 1.0e-10, reltol = 1.0e-10)
+    @test successful_retcode(sol)
+    @test sol.t == times
+    @test sol[left.s1] ≈ 2 ./ (1 .+ times)
+    @test sol[right.s1] ≈ 4 ./ (1 .+ times)
+    @test sol[z] ≈ 2 .* log1p.(times)
+end
+
+@testset "Optional zero ODEs" begin
+    model = SBML.Model(
+        parameters = MODEL1.parameters, compartments = MODEL1.compartments,
+        species = merge(MODEL1.species, Dict("s2" => SPECIES2)), reactions = MODEL1.reactions
+    )
+    ds2 = default_time_deriv()(s2)
+    @test any(isequal(ds2 ~ 0), equations(ODESystem(model)))
+    @test !any(eq -> isequal(eq.lhs, ds2), equations(ODESystem(model; include_zero_odes = false)))
+end
+
 @testset "Assignment rule follows initial-value override" begin
     model = SBML.Model(
         compartments = Dict("c1" => SBML.Compartment(size = 1.0, constant = true)),
@@ -324,9 +374,9 @@ end
     @test successful_retcode(sol)
     @test isapprox(sol(0.5; idxs = sys.cell), 2.5; atol = 1.0e-8, rtol = 0)
     @test isapprox(sol(1.5; idxs = sys.cell), 1.5; atol = 1.0e-8, rtol = 0)
-    @test isapprox(sol(0.5; idxs = sys.S), 3.75; atol = 1.0e-8, rtol = 0)
+    @test isapprox(sol(0.5; idxs = sys.S), 3.75; atol = 5.0e-12, rtol = 0)
     # The reset preserves amount 6 and raises the concentration from 2 to 6.
-    @test isapprox(sol(1.5; idxs = sys.S), 9.75; atol = 1.0e-8, rtol = 0)
+    @test isapprox(sol(1.5; idxs = sys.S), 9.75; atol = 5.0e-12, rtol = 0)
 end
 
 @testset "Event assignments use the values from before the event" begin

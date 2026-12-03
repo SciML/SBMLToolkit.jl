@@ -46,10 +46,10 @@ mdl = readSBML("my_model.xml", doc -> begin
     convert_promotelocals_expandfuns(doc)
 end)
 rs = ReactionSystem(mdl)  # If you want to create a reaction system
-odesys = convert(ODESystem, rs)  # Alternatively: ODESystem(mdl)
+odesys = ODESystem(mdl)
 
 tspan = (0.0, 1.0)
-prob = ODEProblem(odesys, [], tspan, [])
+prob = ODEProblem(odesys, [], tspan)
 sol = solve(prob, Tsit5())
 ```
 
@@ -60,6 +60,8 @@ mdl = readSBML(sbmlfile, DefaultImporter())
 rs = readSBML(sbmlfile, ReactionSystemImporter())
 odesys = readSBML(sbmlfile, ODESystemImporter())
 ```
+
+Pass `complete_system = false` to either system importer or constructor to keep the result open for composition. Complete or compile the composed system before constructing a problem.
 
 ## License
 
