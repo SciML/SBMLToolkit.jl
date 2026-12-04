@@ -13,9 +13,12 @@ function get_events(model)  # Todo: implement up or downpass and parameters
         )
         trig = [lhs ~ rhs]
         mtk_evas = Equation[]
-        assigned = Dict(eva.variable => eva.math for eva in e.event_assignments)
+        assigned = Dict(
+            eva.variable => extensive_kinetic_math(model, eva.math)
+                for eva in e.event_assignments
+        )
         for eva in e.event_assignments
-            math = eva.math
+            math = assigned[eva.variable]
             if haskey(model.species, eva.variable)
                 vc = get_volume_correction(model, eva.variable)
                 if !isnothing(vc)

@@ -331,11 +331,7 @@ end
 
 @testset "Event assignments use the values from before the event" begin
     file = joinpath(@__DIR__, "data", "event_pre_event_values.xml")
-    sys = mtkcompile(readSBML(file, ODESystemImporter()))
     times = [0.5, 1.5, 2.5, 3.0]
-    prob = ODEProblem(sys, [], (0.0, 3.0))
-    sol = solve(prob, Tsit5(); saveat = times, abstol = 1.0e-11, reltol = 1.0e-11)
-
     a_before_swap = (10 * exp(-1) + 10) * exp(-1)
     b_before_swap = 4 * exp(-1)
     a_true = [
@@ -347,29 +343,52 @@ end
         a_before_swap * exp(-0.25), a_before_swap * exp(-0.5),
     ]
 
-    @test successful_retcode(sol)
-    for (t, a, b) in zip(times, a_true, b_true)
-        @test isapprox(sol(t; idxs = sys.A), a; atol = 1.0e-8, rtol = 0)
-        @test isapprox(sol(t; idxs = sys.B), b; atol = 1.0e-8, rtol = 0)
+    for sys in (
+            mtkcompile(readSBML(file, ODESystemImporter())),
+            mtkcompile(ode_model(readSBML(file, ReactionSystemImporter()))),
+        )
+        prob = ODEProblem(sys, [], (0.0, 3.0))
+        sol = solve(prob, Tsit5(); saveat = times, abstol = 1.0e-11, reltol = 1.0e-11)
+
+        @test successful_retcode(sol)
+        for (t, a, b) in zip(times, a_true, b_true)
+            @test isapprox(sol(t; idxs = sys.A), a; atol = 1.0e-8, rtol = 0)
+            @test isapprox(sol(t; idxs = sys.B), b; atol = 1.0e-8, rtol = 0)
+        end
     end
 end
 
-@testset "Event assigns a concentration and its compartment together" begin
+@testset "Event assignments use concentrations and the new compartment size" begin
     xml = read(joinpath(@__DIR__, "data", "growing_compartment_event_reset.xml"), String)
-    s_reset = "<eventAssignment variable=\"S\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><cn>5</cn></math></eventAssignment>"
-    orders = [
-        replace(xml, "</listOfEventAssignments>" => s_reset * "</listOfEventAssignments>"),
-        replace(xml, "<listOfEventAssignments>" => "<listOfEventAssignments>" * s_reset),
+    mathml(x) = "<math xmlns=\"http://www.w3.org/1998/Math/MathML\">$x</math>"
+    assignment((v, x)) = "<eventAssignment variable=\"$v\">$(mathml(x))</eventAssignment>"
+    s_plus_one = "<apply><plus/><ci>S</ci><cn>1</cn></apply>"
+    cases = [
+        (assignments = [("cell", "<cn>1</cn>"), ("S", "<cn>5</cn>")], cell = 1.5, amount = 8.25),
+        (assignments = [("cell", "<ci>S</ci>"), ("S", "<cn>5</cn>")], cell = 2.5, amount = 13.75),
+        (assignments = [("cell", "<cn>1</cn>"), ("S", s_plus_one)], cell = 1.5, amount = 5.25),
     ]
-    for model_xml in orders
+    for case in cases, order in (case.assignments, reverse(case.assignments))
+        evas = join(assignment.(order))
         file = tempname() * ".xml"
-        write(file, model_xml)
-        sys = mtkcompile(readSBML(file, ODESystemImporter()))
-        prob = ODEProblem(sys, [], (0.0, 2.0))
-        sol = solve(prob, Tsit5(); saveat = [1.5], abstol = 1.0e-11, reltol = 1.0e-11)
+        write(
+            file,
+            replace(
+                xml,
+                r"<listOfEventAssignments>.*</listOfEventAssignments>"s =>
+                    "<listOfEventAssignments>$evas</listOfEventAssignments>",
+            ),
+        )
+        for sys in (
+                mtkcompile(readSBML(file, ODESystemImporter())),
+                mtkcompile(ode_model(readSBML(file, ReactionSystemImporter()))),
+            )
+            prob = ODEProblem(sys, [], (0.0, 2.0))
+            sol = solve(prob, Tsit5(); saveat = [1.5], abstol = 1.0e-11, reltol = 1.0e-11)
 
-        @test successful_retcode(sol)
-        @test isapprox(sol(1.5; idxs = sys.cell), 1.5; atol = 1.0e-8, rtol = 0)
-        @test isapprox(sol(1.5; idxs = sys.S), 8.25; atol = 1.0e-8, rtol = 0)
+            @test successful_retcode(sol)
+            @test isapprox(sol(1.5; idxs = sys.cell), case.cell; atol = 1.0e-8, rtol = 0)
+            @test isapprox(sol(1.5; idxs = sys.S), case.amount; atol = 1.0e-8, rtol = 0)
+        end
     end
 end
