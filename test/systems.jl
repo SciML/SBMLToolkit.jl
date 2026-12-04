@@ -392,3 +392,30 @@ end
         end
     end
 end
+
+@testset "Events keep unassigned rule inputs at their values" begin
+    mathml(x) = "<math xmlns=\"http://www.w3.org/1998/Math/MathML\">$x</math>"
+    xml = replace(
+        read(joinpath(@__DIR__, "data", "growing_compartment_event_reset.xml"), String),
+        "<listOfRules>" =>
+            "<listOfParameters><parameter id=\"x\" constant=\"false\"/></listOfParameters><listOfRules>",
+        "</listOfRules>" =>
+            "<assignmentRule variable=\"x\">$(mathml("<ci>S</ci>"))</assignmentRule></listOfRules>",
+        r"<listOfEventAssignments>.*</listOfEventAssignments>"s =>
+            "<listOfEventAssignments><eventAssignment variable=\"S\">$(mathml("<cn>5</cn>"))</eventAssignment></listOfEventAssignments>",
+    )
+    file = tempname() * ".xml"
+    write(file, xml)
+    for sys in (
+            mtkcompile(readSBML(file, ODESystemImporter())),
+            mtkcompile(ode_model(readSBML(file, ReactionSystemImporter()))),
+        )
+        prob = ODEProblem(sys, [], (0.0, 2.0))
+        sol = solve(prob, Tsit5(); saveat = [1.5], abstol = 1.0e-11, reltol = 1.0e-11)
+
+        @test successful_retcode(sol)
+        @test isapprox(sol(1.5; idxs = sys.cell), 3.5; atol = 1.0e-8, rtol = 0)
+        @test isapprox(sol(1.5; idxs = sys.S), 19.25; atol = 1.0e-8, rtol = 0)
+        @test isapprox(sol(1.5; idxs = sys.x), 5.5; atol = 1.0e-8, rtol = 0)
+    end
+end
