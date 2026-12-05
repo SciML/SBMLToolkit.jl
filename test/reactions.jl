@@ -69,6 +69,21 @@ model = SBML.Model(
 )
 @test isequal(IV, SBMLToolkit.get_reactions(model)[1].rate)
 
+km = SBML.MathVal(1.0)
+reac = SBML.Reaction(
+    products = [
+        SBML.SpeciesReference(species = "s1", stoichiometry = 1),
+    ],
+    kinetic_math = km,
+    reversible = false
+)
+model = SBML.Model(
+    compartments = Dict("c1" => COMP1),
+    species = Dict("s1" => SPECIES1),
+    reactions = Dict("r2" => reac)
+)
+@test isequal(1, SBMLToolkit.get_reactions(model)[1].rate)
+
 # Test get_unidirectional_components
 km = SBML.MathApply("-", SBML.Math[KINETICMATH1, SBML.MathIdent("c1")])
 sm = SBMLToolkit.interpret_as_num(km, MODEL1)
@@ -178,3 +193,23 @@ m = SBML.Model(species = Dict("s" => s), reactions = Dict("r1" => r))
 @test isnan(SBMLToolkit.get_massaction(k1 + c1, [s1], [1]))
 @test isnan(SBMLToolkit.get_massaction(s1 + ifelse(s1 < k1, s1, k1), [s1], [1]))
 @test_throws ErrorException SBMLToolkit.get_massaction(k1, nothing, [1])
+
+@testset "Constant kinetic laws" begin
+    for (literal, rate) in (("integer", Int32(2)), ("rational", Int32(3) // Int32(2)), ("real", 2.5))
+        @testset "$literal" begin
+            file = joinpath(@__DIR__, "data", "constant_kinetic_law_$literal.xml")
+            model = readSBML(file, DefaultImporter())
+            @test model.reactions["reaction"].kinetic_math.val === rate
+
+            reaction = only(Catalyst.reactions(ReactionSystem(model)))
+            @test reaction.rate == rate
+            @test reaction.only_use_rate
+
+            odesys = SBMLToolkit.ODESystem(model)
+            derivative = Catalyst.Differential(Catalyst.get_iv(odesys))
+            eqs = Catalyst.get_eqs(odesys)
+            @test any(eq -> isequal(eq, derivative(odesys.A) ~ -rate), eqs)
+            @test any(eq -> isequal(eq, derivative(odesys.B) ~ rate), eqs)
+        end
+    end
+end
