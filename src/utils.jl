@@ -1,7 +1,7 @@
 # Conversion to symbolics
 const IV = default_t()
 const D = default_time_deriv()
-symbolicsRateOf(x) = D(x)
+symbolicsRateOf(x) = Symbolics.expand_derivatives(D(x))
 const symbolics_mapping = Dict(
     SBML.default_function_mapping...,
     "rateOf" => symbolicsRateOf
