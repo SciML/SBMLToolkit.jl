@@ -6,6 +6,7 @@ import ModelingToolkit: ModelingToolkit, @parameters, Equation, ODESystem, compl
 using Symbolics: Symbolics, Num
 using SBML: SBML, convert_promotelocals_expandfuns, readSBML, readSBMLFromString,
     set_level_and_version
+using Setfield: @set
 using SymbolicUtils: SymbolicUtils, expand, setmetadata, simplify, substitute
 
 include("drafts.jl")
@@ -14,6 +15,7 @@ include("reactions.jl")
 include("rules.jl")
 include("events.jl")
 include("utils.jl")
+include("nameswap.jl")
 
 """
     convert_simplify_math(args...)
