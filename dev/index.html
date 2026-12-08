@@ -16,7 +16,7 @@ sol = solve(prob, Tsit5())</code></pre><p>SBMLToolkit also provides the followin
 rs = readSBML(sbmlfile, ReactionSystemImporter())
 odesys = readSBML(sbmlfile, ODESystemImporter())</code></pre><p>Pass <code>complete_system = false</code> to either system importer or constructor to keep the result open for composition. Complete or compile the composed system before constructing a problem.</p><h2 id="License"><a class="docs-heading-anchor" href="#License">License</a><a id="License-1"></a><a class="docs-heading-anchor-permalink" href="#License" title="Permalink"></a></h2><p>The package is released under the <a href="https://github.com/SciML/SBMLToolkit.jl/blob/main/LICENSE">MIT license</a>.</p><h2 id="Development-team"><a class="docs-heading-anchor" href="#Development-team">Development team</a><a id="Development-team-1"></a><a class="docs-heading-anchor-permalink" href="#Development-team" title="Permalink"></a></h2><p>This package was developed by <a href="https://www.linkedin.com/in/paul-lang-7b54a81a3/">Paul F. Lang</a> at the University of Oxford, UK and <a href="https://github.com/anandijain">Anand Jain</a> at the University of Chicago, USA.</p><h2 id="Questions-and-comments"><a class="docs-heading-anchor" href="#Questions-and-comments">Questions and comments</a><a id="Questions-and-comments-1"></a><a class="docs-heading-anchor-permalink" href="#Questions-and-comments" title="Permalink"></a></h2><p>Please use GitHub issues, the #sciml-sysbio channel in the <a href="https://julialang.org/slack/">Julia Slack workspace</a> or email <a href="mailto:paul.lang@juliacomputing.com">Paul F. Lang</a> or <a href="mailto:anandj@uchicago.edu">Anand Jain</a> with any questions or comments.</p><h2 id="Reproducibility"><a class="docs-heading-anchor" href="#Reproducibility">Reproducibility</a><a id="Reproducibility-1"></a><a class="docs-heading-anchor-permalink" href="#Reproducibility" title="Permalink"></a></h2><details><summary>The documentation of this SciML package was built using these direct dependencies,</summary><pre class="documenter-example-output"><code class="nohighlight hljs ansi"><span class="sgr32"><span class="sgr1">Status</span></span> `~/_work/SBMLToolkit.jl/SBMLToolkit.jl/docs/Project.toml`
   <span class="sgr90">[e30172f5] </span>Documenter v1.20.0
-  <span class="sgr90">[86080e66] </span>SBMLToolkit v0.1.47 `~/_work/SBMLToolkit.jl/SBMLToolkit.jl`</code></pre></details><details><summary>and using this machine and Julia version.</summary><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Julia Version 1.13.4
+  <span class="sgr90">[86080e66] </span>SBMLToolkit v0.1.48 `~/_work/SBMLToolkit.jl/SBMLToolkit.jl`</code></pre></details><details><summary>and using this machine and Julia version.</summary><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Julia Version 1.13.4
 Commit c1ac32ab733 (2026-11-13 17:30 UTC)
 Build Info:
   Official https://julialang.org release
@@ -74,7 +74,7 @@ Environment:
 <span class="sgr33">⌅</span> <span class="sgr90">[7c1d4256] </span>DynamicPolynomials v0.6.8
   <span class="sgr90">[06fc5a27] </span>DynamicQuantities v1.14.0
   <span class="sgr90">[4e289a0a] </span>EnumX v1.0.7
-  <span class="sgr90">[f151be2c] </span>EnzymeCore v0.8.28
+  <span class="sgr90">[f151be2c] </span>EnzymeCore v0.8.29
   <span class="sgr90">[e2ba6199] </span>ExprTools v0.1.11
   <span class="sgr90">[21656369] </span>ExpressionExplorer v1.1.6
   <span class="sgr90">[55351af7] </span>ExproniconLite v0.10.16
@@ -119,7 +119,7 @@ Environment:
   <span class="sgr90">[d0879d2d] </span>MarkdownAST v0.1.3
   <span class="sgr90">[bb5d69b7] </span>MaybeInplace v0.1.8
   <span class="sgr90">[961ee093] </span>ModelingToolkit v11.48.0
-  <span class="sgr90">[7771a370] </span>ModelingToolkitBase v1.83.0
+  <span class="sgr90">[7771a370] </span>ModelingToolkitBase v1.83.1
   <span class="sgr90">[6bb917b9] </span>ModelingToolkitTearing v1.20.10
   <span class="sgr90">[2e0e35c7] </span>Moshi v0.3.13
   <span class="sgr90">[46d2c3a1] </span>MuladdMacro v0.2.7
@@ -144,14 +144,14 @@ Environment:
   <span class="sgr90">[988b38a3] </span>ReadOnlyArrays v0.2.0
   <span class="sgr90">[795d4caa] </span>ReadOnlyDicts v1.0.1
   <span class="sgr90">[3cdcf5f2] </span>RecipesBase v1.4.0
-  <span class="sgr90">[731186ca] </span>RecursiveArrayTools v4.5.7
+  <span class="sgr90">[731186ca] </span>RecursiveArrayTools v4.6.0
   <span class="sgr90">[189a3867] </span>Reexport v1.2.2
   <span class="sgr90">[2792f1a3] </span>RegistryInstances v0.1.0
   <span class="sgr90">[ae029012] </span>Requires v1.3.1
   <span class="sgr90">[9fe22ead] </span>RespecializeParams v1.3.0
   <span class="sgr90">[7e49a35a] </span>RuntimeGeneratedFunctions v0.5.27
   <span class="sgr90">[e5567a89] </span>SBML v1.6.0
-  <span class="sgr90">[86080e66] </span>SBMLToolkit v0.1.47 `~/_work/SBMLToolkit.jl/SBMLToolkit.jl`
+  <span class="sgr90">[86080e66] </span>SBMLToolkit v0.1.48 `~/_work/SBMLToolkit.jl/SBMLToolkit.jl`
   <span class="sgr90">[9dfe8606] </span>SCCNonlinearSolve v1.16.0
   <span class="sgr90">[0bca4576] </span>SciMLBase v3.58.0
   <span class="sgr90">[19f34311] </span>SciMLJacobianOperators v0.1.20
@@ -164,7 +164,7 @@ Environment:
   <span class="sgr90">[727e6d20] </span>SimpleNonlinearSolve v2.14.6
   <span class="sgr90">[699a6c99] </span>SimpleTraits v0.9.6
   <span class="sgr90">[ed01d8cd] </span>Sobol v1.5.0
-  <span class="sgr90">[a57abbd0] </span>SparseColumnPivotedQR v2.1.8
+  <span class="sgr90">[a57abbd0] </span>SparseColumnPivotedQR v2.2.0
   <span class="sgr90">[276daf66] </span>SpecialFunctions v2.9.2
   <span class="sgr90">[d9f839d0] </span>SpecializedDeepcopy v0.2.2
 <span class="sgr33">⌅</span> <span class="sgr90">[0c0c59c1] </span>StarAlgebras v0.3.1
@@ -177,7 +177,7 @@ Environment:
   <span class="sgr90">[2efcf032] </span>SymbolicIndexingInterface v0.3.56
   <span class="sgr90">[19f23fe9] </span>SymbolicLimits v1.2.3
   <span class="sgr90">[d1185830] </span>SymbolicUtils v4.56.4
-  <span class="sgr90">[0c5d862f] </span>Symbolics v7.51.0
+  <span class="sgr90">[0c5d862f] </span>Symbolics v7.52.0
   <span class="sgr90">[3783bdb8] </span>TableTraits v1.0.1
   <span class="sgr90">[bd369af6] </span>Tables v1.14.0
   <span class="sgr90">[ed4db957] </span>TaskLocalValues v0.1.3
@@ -250,4 +250,4 @@ Environment:
   <span class="sgr90">[8e850b90] </span>libblastrampoline_jll v5.15.0+0
   <span class="sgr90">[8e850ede] </span>nghttp2_jll v1.70.0+0
   <span class="sgr90">[3f19e933] </span>p7zip_jll v17.8.5+0
-<span class="sgr36"><span class="sgr1">Info</span></span> Packages marked with <span class="sgr33">⌅</span> have new versions available but compatibility constraints restrict them from upgrading. To see why use `status --outdated -m`</code></pre></details><p>You can also download the <a href="https://github.com/SciML/SBMLToolkit.jl/tree/gh-pages/v0.1.47/assets/Manifest.toml">manifest</a> file and the <a href="https://github.com/SciML/SBMLToolkit.jl/tree/gh-pages/v0.1.47/assets/Project.toml">project</a> file.</p></article><nav class="docs-footer"><a class="docs-footer-nextpage" href="api/">API documentation »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Monday 7 December 2026 02:50">Monday 7 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
+<span class="sgr36"><span class="sgr1">Info</span></span> Packages marked with <span class="sgr33">⌅</span> have new versions available but compatibility constraints restrict them from upgrading. To see why use `status --outdated -m`</code></pre></details><p>You can also download the <a href="https://github.com/SciML/SBMLToolkit.jl/tree/gh-pages/v0.1.48/assets/Manifest.toml">manifest</a> file and the <a href="https://github.com/SciML/SBMLToolkit.jl/tree/gh-pages/v0.1.48/assets/Project.toml">project</a> file.</p></article><nav class="docs-footer"><a class="docs-footer-nextpage" href="api/">API documentation »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Tuesday 8 December 2026 08:32">Tuesday 8 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
