@@ -378,3 +378,94 @@ end
     # The reset preserves amount 6 and raises the concentration from 2 to 6.
     @test isapprox(sol(1.5; idxs = sys.S), 9.75; atol = 5.0e-12, rtol = 0)
 end
+
+@testset "Event assignments use the values from before the event" begin
+    file = joinpath(@__DIR__, "data", "event_pre_event_values.xml")
+    times = [0.5, 1.5, 2.5, 3.0]
+    a_before_swap = (10 * exp(-1) + 10) * exp(-1)
+    b_before_swap = 4 * exp(-1)
+    a_true = [
+        10 * exp(-0.5), (10 * exp(-1) + 10) * exp(-0.5),
+        b_before_swap * exp(-0.5), b_before_swap * exp(-1),
+    ]
+    b_true = [
+        4 * exp(-0.25), 4 * exp(-0.75),
+        a_before_swap * exp(-0.25), a_before_swap * exp(-0.5),
+    ]
+
+    for sys in (
+            mtkcompile(readSBML(file, ODESystemImporter())),
+            mtkcompile(ode_model(readSBML(file, ReactionSystemImporter()))),
+        )
+        prob = ODEProblem(sys, [], (0.0, 3.0))
+        sol = solve(prob, Tsit5(); saveat = times, abstol = 1.0e-11, reltol = 1.0e-11)
+
+        @test successful_retcode(sol)
+        for (t, a, b) in zip(times, a_true, b_true)
+            @test isapprox(sol(t; idxs = sys.A), a; atol = 1.0e-8, rtol = 0)
+            @test isapprox(sol(t; idxs = sys.B), b; atol = 1.0e-8, rtol = 0)
+        end
+    end
+end
+
+@testset "Event assignments use concentrations and the new compartment size" begin
+    xml = read(joinpath(@__DIR__, "data", "growing_compartment_event_reset.xml"), String)
+    mathml(x) = "<math xmlns=\"http://www.w3.org/1998/Math/MathML\">$x</math>"
+    assignment((v, x)) = "<eventAssignment variable=\"$v\">$(mathml(x))</eventAssignment>"
+    s_plus_one = "<apply><plus/><ci>S</ci><cn>1</cn></apply>"
+    cases = [
+        (assignments = [("cell", "<cn>1</cn>"), ("S", "<cn>5</cn>")], cell = 1.5, amount = 8.25),
+        (assignments = [("cell", "<ci>S</ci>"), ("S", "<cn>5</cn>")], cell = 2.5, amount = 13.75),
+        (assignments = [("cell", "<cn>1</cn>"), ("S", s_plus_one)], cell = 1.5, amount = 5.25),
+    ]
+    for case in cases, order in (case.assignments, reverse(case.assignments))
+        evas = join(assignment.(order))
+        file = tempname() * ".xml"
+        write(
+            file,
+            replace(
+                xml,
+                r"<listOfEventAssignments>.*</listOfEventAssignments>"s =>
+                    "<listOfEventAssignments>$evas</listOfEventAssignments>",
+            ),
+        )
+        for sys in (
+                mtkcompile(readSBML(file, ODESystemImporter())),
+                mtkcompile(ode_model(readSBML(file, ReactionSystemImporter()))),
+            )
+            prob = ODEProblem(sys, [], (0.0, 2.0))
+            sol = solve(prob, Tsit5(); saveat = [1.5], abstol = 1.0e-11, reltol = 1.0e-11)
+
+            @test successful_retcode(sol)
+            @test isapprox(sol(1.5; idxs = sys.cell), case.cell; atol = 1.0e-8, rtol = 0)
+            @test isapprox(sol(1.5; idxs = sys.S), case.amount; atol = 1.0e-8, rtol = 0)
+        end
+    end
+end
+
+@testset "Events keep unassigned rule inputs at their values" begin
+    mathml(x) = "<math xmlns=\"http://www.w3.org/1998/Math/MathML\">$x</math>"
+    xml = replace(
+        read(joinpath(@__DIR__, "data", "growing_compartment_event_reset.xml"), String),
+        "<listOfRules>" =>
+            "<listOfParameters><parameter id=\"x\" constant=\"false\"/></listOfParameters><listOfRules>",
+        "</listOfRules>" =>
+            "<assignmentRule variable=\"x\">$(mathml("<ci>S</ci>"))</assignmentRule></listOfRules>",
+        r"<listOfEventAssignments>.*</listOfEventAssignments>"s =>
+            "<listOfEventAssignments><eventAssignment variable=\"S\">$(mathml("<cn>5</cn>"))</eventAssignment></listOfEventAssignments>",
+    )
+    file = tempname() * ".xml"
+    write(file, xml)
+    for sys in (
+            mtkcompile(readSBML(file, ODESystemImporter())),
+            mtkcompile(ode_model(readSBML(file, ReactionSystemImporter()))),
+        )
+        prob = ODEProblem(sys, [], (0.0, 2.0))
+        sol = solve(prob, Tsit5(); saveat = [1.5], abstol = 1.0e-11, reltol = 1.0e-11)
+
+        @test successful_retcode(sol)
+        @test isapprox(sol(1.5; idxs = sys.cell), 3.5; atol = 1.0e-8, rtol = 0)
+        @test isapprox(sol(1.5; idxs = sys.S), 19.25; atol = 1.0e-8, rtol = 0)
+        @test isapprox(sol(1.5; idxs = sys.x), 5.5; atol = 1.0e-8, rtol = 0)
+    end
+end
