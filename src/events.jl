@@ -7,8 +7,10 @@ function get_events(model)  # Todo: implement up or downpass and parameters
     mtk_evs = Pair{Vector{Equation}, Vector{Equation}}[]
     for (_, e) in evs
         trigger = SBML.extensive_kinetic_math(model, e.trigger.math)
-        trigger = Symbolics.unwrap(interpret_as_num(trigger, model))
-        lhs, rhs = map(x -> substitute(x, subsdict), trigger.arguments)
+        lhs, rhs = map(
+            x -> substitute(Symbolics.unwrap(interpret_as_num(x, model)), subsdict),
+            trigger.args,
+        )
         trig = [lhs ~ rhs]
         mtk_evas = Equation[]
         for eva in e.event_assignments
@@ -20,8 +22,10 @@ function get_events(model)  # Todo: implement up or downpass and parameters
                 end
             end
             var = create_var(eva.variable, IV; irreducible = true)
-            math = substitute(Symbolics.unwrap(interpret_as_num(math, model)),
-                subsdict)
+            math = substitute(
+                Symbolics.unwrap(interpret_as_num(math, model)),
+                subsdict
+            )
             effect = var ~ math
             push!(mtk_evas, effect)
         end
@@ -29,5 +33,5 @@ function get_events(model)  # Todo: implement up or downpass and parameters
     end
     !isempty(evs) &&
         @warn "SBMLToolkit currently fires events regardless of uppass or downpass trigger."
-    isempty(mtk_evs) ? nothing : mtk_evs
+    return isempty(mtk_evs) ? nothing : mtk_evs
 end

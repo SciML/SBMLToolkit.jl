@@ -3,15 +3,17 @@ using SBML, SBMLToolkitTestSuite
 using Catalyst, ModelingToolkit, OrdinaryDiffEq
 using Test
 
-const IV = Catalyst.DEFAULT_IV
+const IV = default_t()
 @parameters k1, compartment
 @species S1(IV), S2(IV)
 
 function readmodel(sbml)
-    SBMLToolkit.readSBMLFromString(sbml, doc -> begin
-        set_level_and_version(3, 2)(doc)
-        convert_promotelocals_expandfuns(doc)
-    end)
+    return SBMLToolkit.readSBMLFromString(
+        sbml, doc -> begin
+            set_level_and_version(3, 2)(doc)
+            convert_promotelocals_expandfuns(doc)
+        end
+    )
 end
 
 # Test get_rules
@@ -24,7 +26,7 @@ o_true = [S1 ~ 7 * compartment]
 sbml, _, _ = SBMLToolkitTestSuite.read_case("00031")  # rateRule
 m = readmodel(sbml)
 a, o, r = SBMLToolkit.get_rules(m)
-r_true = [Differential(IV)(S1) ~ 7 * compartment]
+r_true = [default_time_deriv()(S1) ~ 7 * compartment]
 @test isequal(r, r_true)
 
 sbml, _, _ = SBMLToolkitTestSuite.read_case("00039")  # algebraicRule
@@ -43,8 +45,10 @@ assignment_true = 7 * compartment
 @test isequal(assignment, assignment_true)
 
 r = SBML.AssignmentRule("S2", SBML.MathVal(1))
-@test_throws ErrorException("Cannot find target for rule with ID `S2`") SBMLToolkit.get_var_and_assignment(m,
-    r)
+@test_throws ErrorException("Cannot find target for rule with ID `S2`") SBMLToolkit.get_var_and_assignment(
+    m,
+    r
+)
 
 # Test get_volume_correction
 vc = SBMLToolkit.get_volume_correction(m, "notaspecies")
@@ -58,16 +62,16 @@ m = readmodel(sbml)
 vc = SBMLToolkit.get_volume_correction(m, "S1")
 @test isnothing(vc)
 
-# tests that non-constant parameters become states
+# tests that non-constant parameters become variables
 sbml, _, _ = SBMLToolkitTestSuite.read_case("00033")
 m = readmodel(sbml)
 @named sys = ODESystem(m)
 @species k1(IV)
-@test isequal(k1, states(sys)[end])
+@test isequal(k1, unknowns(sys)[end])
 
-# tests that non-constant compartments become states
+# tests that non-constant compartments become variables
 sbml, _, _ = SBMLToolkitTestSuite.read_case("00051")  # hOSU="true" species
 m = readmodel(sbml)
 @named sys = ODESystem(m)
 @species C(IV)
-@test isequal(C, states(sys)[end])
+@test isequal(C, unknowns(sys)[end])
