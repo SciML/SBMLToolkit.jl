@@ -2,7 +2,7 @@
 
 julia_version = "1.13.5"
 manifest_format = "2.1"
-project_hash = "bb06556da7dc33a11e8fb67ab10c07a396e0b984"
+project_hash = "7d84efdce7cc1f147e39db7baf5302b04b2bc6aa"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -985,10 +985,10 @@ version = "0.10.13"
 
 [[deps.LHLFactorization]]
 deps = ["LinearAlgebra", "PrecompileTools"]
-git-tree-sha1 = "85652baf15286df249dc67a6d6ae4cc2f29321af"
+git-tree-sha1 = "ac10db42fdaa120909b31694e79267eb1268a295"
 registries = "General"
 uuid = "2faa5264-e118-4071-8864-e10559f68c7c"
-version = "2.4.0"
+version = "2.5.0"
 
     [deps.LHLFactorization.extensions]
     LHLFactorizationPolyesterExt = "Polyester"
@@ -1737,7 +1737,7 @@ version = "1.6.0"
 
 [[deps.SBMLToolkit]]
 deps = ["Catalyst", "ModelingToolkit", "PrecompileTools", "SBML", "Setfield", "SymbolicUtils", "Symbolics"]
-path = "/home/runner/work/SBMLToolkit.jl/SBMLToolkit.jl"
+path = "/home/runner/_work/SBMLToolkit.jl/SBMLToolkit.jl"
 uuid = "86080e66-c8ac-44c2-a1a0-9adaadfe4a4e"
 version = "0.1.49"
 
