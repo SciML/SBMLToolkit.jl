@@ -2,7 +2,7 @@ using SBMLToolkit, Test
 using SciMLTesting
 
 const INTENTIONAL_PUBLIC_REEXPORTS = (
-    ODESystem = SBMLToolkit.ModelingToolkit.ODESystem,
+    ODESystem = SBMLToolkit.ModelingToolkitBase.ODESystem,
     ReactionSystem = SBMLToolkit.Catalyst.ReactionSystem,
     convert_promotelocals_expandfuns = SBMLToolkit.SBML.convert_promotelocals_expandfuns,
     convert_simplify_math = SBMLToolkit.SBML.convert_promotelocals_expandfuns,
