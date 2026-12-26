@@ -221,41 +221,31 @@ function Catalyst.ReactionSystem(model::SBML.Model; complete_system::Bool = true
 end
 
 # Catalyst v16 distinguishes immutable symbolic bindings from overridable initial values.
-@static if pkgversion(Catalyst) >= v"16"
-    function _build_reaction_system(eqs, iv, unknowns, ps, defs, cevs; kwargs...)
-        unknown_set = Set(SymbolicUtils.unwrap(u) for u in unknowns)
-        param_set = Set(SymbolicUtils.unwrap(p) for p in ps)
-        bindings = Dict{Any, Any}()
-        initial_conditions = Dict{Any, Any}()
-        for (k, v) in defs
-            if SymbolicUtils.unwrap(k) in unknown_set
-                initial_conditions[k] = v
-            elseif _is_initial_condition(v, param_set)
-                initial_conditions[k] = v
-            else
-                bindings[k] = v
-            end
+function _build_reaction_system(eqs, iv, unknowns, ps, defs, cevs; kwargs...)
+    unknown_set = Set(SymbolicUtils.unwrap(u) for u in unknowns)
+    param_set = Set(SymbolicUtils.unwrap(p) for p in ps)
+    bindings = Dict{Any, Any}()
+    initial_conditions = Dict{Any, Any}()
+    for (k, v) in defs
+        if SymbolicUtils.unwrap(k) in unknown_set
+            initial_conditions[k] = v
+        elseif _is_initial_condition(v, param_set)
+            initial_conditions[k] = v
+        else
+            bindings[k] = v
         end
-        return ReactionSystem(
-            eqs, iv, unknowns, ps;
-            bindings = bindings, initial_conditions = initial_conditions,
-            name = gensym(:SBML), continuous_events = cevs,
-            combinatoric_ratelaws = false, kwargs...
-        )
     end
+    return ReactionSystem(
+        eqs, iv, unknowns, ps;
+        bindings = bindings, initial_conditions = initial_conditions,
+        name = gensym(:SBML), continuous_events = cevs,
+        combinatoric_ratelaws = false, kwargs...
+    )
+end
 
-    function _is_initial_condition(v, param_set)
-        vars = Symbolics.get_variables(v)
-        return isempty(vars) || any(SymbolicUtils.unwrap(var) ∉ param_set for var in vars)
-    end
-else
-    function _build_reaction_system(eqs, iv, unknowns, ps, defs, cevs; kwargs...)
-        return ReactionSystem(
-            eqs, iv, unknowns, ps;
-            defaults = defs, name = gensym(:SBML), continuous_events = cevs,
-            combinatoric_ratelaws = false, kwargs...
-        )
-    end
+function _is_initial_condition(v, param_set)
+    vars = Symbolics.get_variables(v)
+    return isempty(vars) || any(SymbolicUtils.unwrap(var) ∉ param_set for var in vars)
 end
 
 """
@@ -289,17 +279,8 @@ function ModelingToolkit.ODESystem(
         complete_system::Bool = true, kwargs...
     )
     rs = ReactionSystem(model; complete_system = false, kwargs...)
-    odesys = _rs_to_odesys(complete(rs); include_zero_odes)
+    odesys = Catalyst.ode_model(complete(rs); include_zero_odes)
     return complete_system ? complete(odesys) : odesys
-end
-
-# Catalyst v16 / MTK v11 removed the `convert(ODESystem, rs; ...)` path: ODESystem
-# is now an `IntermediateDeprecationSystem` alias and the conversion is done via
-# `Catalyst.ode_model`. Older Catalyst still uses the convert path.
-@static if pkgversion(Catalyst) >= v"16"
-    _rs_to_odesys(rs; kwargs...) = Catalyst.ode_model(rs; kwargs...)
-else
-    _rs_to_odesys(rs; kwargs...) = convert(ODESystem, rs; kwargs...)
 end
 
 function get_mappings(model::SBML.Model)
