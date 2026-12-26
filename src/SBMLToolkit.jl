@@ -2,8 +2,8 @@ module SBMLToolkit
 
 using Catalyst: Catalyst, @species, Reaction, ReactionSystem, default_t, default_time_deriv,
     isspecies
-import ModelingToolkit: ModelingToolkit, @parameters, Equation, ODESystem, complete
-using Symbolics: Symbolics, Num
+import ModelingToolkitBase: ModelingToolkitBase, @parameters, ODESystem, complete
+using Symbolics: Symbolics, Equation, Num
 using SBML: SBML, convert_promotelocals_expandfuns, readSBML, readSBMLFromString,
     set_level_and_version
 using Setfield: @set
