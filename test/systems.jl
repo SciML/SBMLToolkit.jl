@@ -112,15 +112,9 @@ rs = ReactionSystem(MODEL2)  # Contains reversible reaction
 @test isequal(Catalyst.get_species(rs), [s1])
 @test issetequal(Catalyst.get_ps(rs), [k1, c1])
 
-if pkgversion(Catalyst) >= v"16"
-    odesys_from_rs = Catalyst.ode_model(rs)
-    @test odesys_from_rs isa ODESystem
-    @test mtkcompile(odesys_from_rs) isa ODESystem
-else
-    odesys_from_rs = convert(ModelingToolkit.ODESystem, rs)
-    @test odesys_from_rs isa ODESystem
-    @test mtkcompile(odesys_from_rs) isa ODESystem
-end
+odesys_from_rs = Catalyst.ode_model(rs)
+@test odesys_from_rs isa ODESystem
+@test mtkcompile(odesys_from_rs) isa ODESystem
 
 # Test ODESystem constructor
 odesys = ODESystem(MODEL1)
@@ -132,17 +126,13 @@ trueeqs = Equation[default_time_deriv()(s1) ~ k1]
 u0 = [s1 => 1.0]
 par = [k1 => 1.0, c1 => 2.0]
 testdef = merge(Dict(u0), Dict(par))
-if pkgversion(ModelingToolkit) >= v"11"
-    initial_conditions = ModelingToolkit.initial_conditions(odesys)
-    bindings = ModelingToolkit.bindings(odesys)
-    @test all(
-        isequal(Symbolics.wrap(initial_conditions[Symbolics.unwrap(k)]), v)
-            for (k, v) in testdef
-    )
-    @test isempty(bindings)
-else
-    @test issubset(testdef, ModelingToolkit.defaults(odesys))
-end
+initial_conditions = ModelingToolkit.initial_conditions(odesys)
+bindings = ModelingToolkit.bindings(odesys)
+@test all(
+    isequal(Symbolics.wrap(initial_conditions[Symbolics.unwrap(k)]), v)
+        for (k, v) in testdef
+)
+@test isempty(bindings)
 @named odesys = ODESystem(MODEL1)
 isequal(nameof(odesys), :odesys)
 @test mtkcompile(odesys) isa ODESystem
@@ -161,17 +151,13 @@ trueeqs = Equation[
 u0 = [s1 => 2 * 1.0, s2 => 2 * 1.0, s1s2 => 2 * 1.0]
 par = [k1 => 1.0, c1 => 2.0]
 testdef = merge(Dict(u0), Dict(par))
-if pkgversion(ModelingToolkit) >= v"11"
-    initial_conditions = ModelingToolkit.initial_conditions(odesys)
-    bindings = ModelingToolkit.bindings(odesys)
-    @test all(
-        isequal(Symbolics.wrap(initial_conditions[Symbolics.unwrap(k)]), v)
-            for (k, v) in testdef
-    )
-    @test isempty(bindings)
-else
-    @test issubset(testdef, ModelingToolkit.defaults(odesys))
-end
+initial_conditions = ModelingToolkit.initial_conditions(odesys)
+bindings = ModelingToolkit.bindings(odesys)
+@test all(
+    isequal(Symbolics.wrap(initial_conditions[Symbolics.unwrap(k)]), v)
+        for (k, v) in testdef
+)
+@test isempty(bindings)
 @named odesys = ODESystem(MODEL1)
 isequal(nameof(odesys), :odesys)
 
@@ -217,14 +203,12 @@ parammap_true = [k1 => 1.0, SBMLToolkit.create_var("k2") => k1]
 initial_assignment_map_true = [SBMLToolkit.create_var("k2") => k1]
 @test isequal(parammap, parammap_true)
 @test isequal(initial_assignment_map, initial_assignment_map_true)
-if pkgversion(Catalyst) >= v"16"
-    rs = ReactionSystem(m)
-    initial_conditions = ModelingToolkit.initial_conditions(rs)
-    bindings = ModelingToolkit.bindings(rs)
-    k2 = first(parammap_true[2])
-    @test isequal(Symbolics.wrap(initial_conditions[Symbolics.unwrap(k1)]), 1.0)
-    @test isequal(Symbolics.wrap(bindings[Symbolics.unwrap(k2)]), k1)
-end
+rs = ReactionSystem(m)
+initial_conditions = ModelingToolkit.initial_conditions(rs)
+bindings = ModelingToolkit.bindings(rs)
+k2 = first(parammap_true[2])
+@test isequal(Symbolics.wrap(initial_conditions[Symbolics.unwrap(k1)]), 1.0)
+@test isequal(Symbolics.wrap(bindings[Symbolics.unwrap(k2)]), k1)
 
 m = SBML.Model(
     species = Dict("s2" => SPECIES2),
