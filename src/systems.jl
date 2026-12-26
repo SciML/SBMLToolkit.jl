@@ -161,7 +161,6 @@ function Catalyst.ReactionSystem(model::SBML.Model; complete_system::Bool = true
     for (k, v) in vcat(u0map, parammap, initial_assignment_map)  # initial_assignments override u0map and parammap
         defs[k] = v
     end
-    # defs = ModelingToolkit._merge(Dict(u0map), Dict(parammap))
     algrules, obsrules, raterules = get_rules(model)
     obsrules_rearranged = Equation[]
     for o in obsrules
@@ -172,8 +171,6 @@ function Catalyst.ReactionSystem(model::SBML.Model; complete_system::Bool = true
             end
         end
         delete!(defs, Num(o.lhs))
-        #  ModelingToolkit._merge(defs,
-        #                         Dict(Catalyst.DEFAULT_IV.val => 0)))
         push!(obsrules_rearranged, 0 ~ rhs - o.lhs)
     end
     raterules_subs = []
@@ -185,8 +182,6 @@ function Catalyst.ReactionSystem(model::SBML.Model; complete_system::Bool = true
             end
         end
         defs[o.lhs] = Symbolics.fixpoint_sub(rhs, defs)
-        #  ModelingToolkit._merge(defs,
-        #                         Dict(Catalyst.DEFAULT_IV.val => 0)))
         push!(raterules_subs, rhs ~ o.lhs)
     end
     # Event-assigned parameters and compartments are piecewise constant unless a
@@ -206,7 +201,9 @@ function Catalyst.ReactionSystem(model::SBML.Model; complete_system::Bool = true
         end
     end
     if haskey(kwargs, :defaults)
-        defs = ModelingToolkit._merge(defs, kwargs[:defaults])
+        for (k, v) in kwargs[:defaults]
+            defs[k] = v
+        end
         kwargs = filter(x -> !isequal(first(x), :defaults), kwargs)
     end
     unknown_keys = first.(u0map)
@@ -284,7 +281,7 @@ model = readSBML("model.xml", DefaultImporter())
 ode_system = ODESystem(model)
 ```
 """
-function ModelingToolkit.ODESystem(
+function ModelingToolkitBase.ODESystem(
         model::SBML.Model; include_zero_odes::Bool = true,
         complete_system::Bool = true, kwargs...
     )

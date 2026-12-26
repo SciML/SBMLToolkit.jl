@@ -270,6 +270,7 @@ ns = SBMLToolkit.netstoich("s1", r)
 @test readSBML(sbmlfile, ODESystemImporter()) isa ODESystem
 
 @testset "Standalone SBML imports" begin
+    @test SBMLToolkit.ODESystem === ModelingToolkit.ODESystem
     model = readSBML(sbmlfile, DefaultImporter())
     for sys in (
             ReactionSystem(model), readSBML(sbmlfile, ReactionSystemImporter()),
@@ -277,6 +278,14 @@ ns = SBMLToolkit.netstoich("s1", r)
         )
         @test ModelingToolkit.iscomplete(sys)
         @test ODEProblem(sys, [], (0.0, 1.0)) isa ODEProblem
+    end
+end
+
+@testset "SBML defaults override imported initial values" begin
+    for defaults in (Dict(s1 => 5.0), [s1 => 5.0])
+        rs = ReactionSystem(MODEL1; defaults)
+        initial_values = ModelingToolkit.initial_conditions(rs)
+        @test isequal(Symbolics.wrap(initial_values[Symbolics.unwrap(s1)]), 5.0)
     end
 end
 
