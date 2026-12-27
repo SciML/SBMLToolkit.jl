@@ -31,6 +31,10 @@ Get dictionary to change types in kineticLaw
 """
 function get_substitutions(model)
     u0map, parammap = get_mappings(model)
+    return get_substitutions(u0map, parammap)
+end
+
+function get_substitutions(u0map, parammap)
     subsdict = Dict()
     for item in first.(u0map)
         k = create_var(string(item.f.name))

@@ -155,13 +155,14 @@ reaction_system = ReactionSystem(model)
 """
 function Catalyst.ReactionSystem(model::SBML.Model; complete_system::Bool = true, kwargs...)  # Todo: requires unique parameters (i.e. SBML must have been imported with localParameter promotion in libSBML)
     # length(model.events) > 0 ? error("Model contains events. Please import with `ODESystem(model)`") : nothing  @Anand: how to suppress this when called from ODESystem
-    rxs = get_reactions(model)
     u0map, parammap, initial_assignment_map = get_mappings(model)
+    subsdict = get_substitutions(u0map, parammap)
+    rxs = get_reactions(model, subsdict)
     defs = Dict{Num, Any}()
     for (k, v) in vcat(u0map, parammap, initial_assignment_map)  # initial_assignments override u0map and parammap
         defs[k] = v
     end
-    algrules, obsrules, raterules = get_rules(model)
+    algrules, obsrules, raterules = get_rules(model, subsdict)
     obsrules_rearranged = Equation[]
     for o in obsrules
         rhs = o.rhs
@@ -211,7 +212,7 @@ function Catalyst.ReactionSystem(model::SBML.Model; complete_system::Bool = true
     rs = _build_reaction_system(
         [rxs..., algrules..., raterules_subs..., obsrules_rearranged..., zero_rates...],
         IV, unknown_keys, param_keys, defs,
-        get_events(model);
+        get_events(model, subsdict);
         kwargs...
     )
     return complete_system ? complete(rs) : rs
