@@ -1,8 +1,8 @@
 """
 Creates ContinuousVectorCallbacks
 """
-function get_events(model)  # Todo: implement up or downpass and parameters
-    subsdict = get_substitutions(model)  # Todo: use SUBSDICT
+# Todo: implement up or downpass and parameters
+function get_events(model, subsdict = get_substitutions(model))
     evs = model.events
     mtk_evs = Pair{Vector{Equation}, Vector{Equation}}[]
     for (_, e) in evs

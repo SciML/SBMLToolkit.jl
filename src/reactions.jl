@@ -1,8 +1,7 @@
 """
 Convert SBML.Reaction to MTK.Reaction
 """
-function get_reactions(model::SBML.Model)
-    subsdict = get_substitutions(model)  # Todo: replace with SUBSDICT
+function get_reactions(model::SBML.Model, subsdict = get_substitutions(model))
     rxs = Reaction[]
     for reaction in values(model.reactions)
         extensive_math = SBML.extensive_kinetic_math(model, reaction.kinetic_math)

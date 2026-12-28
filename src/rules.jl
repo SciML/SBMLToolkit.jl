@@ -1,5 +1,4 @@
-function get_rules(model)
-    subsdict = get_substitutions(model)  # Todo: use SUBSDICT
+function get_rules(model, subsdict = get_substitutions(model))
     obseqs = Equation[]
     algeqs = Equation[]
     raterules = Equation[]
@@ -72,7 +71,10 @@ function extensive_kinetic_math(m::SBML.Model, formula::SBML.Math)
 end
 
 function get_var_and_assignment(model, rule)
-    if !haskey(merge(model.species, model.compartments, model.parameters), rule.variable)
+    if !any(
+            d -> haskey(d, rule.variable),
+            (model.species, model.compartments, model.parameters)
+        )
         error("Cannot find target for rule with ID `$(rule.variable)`")
     end
     var = create_var(rule.variable, IV; isbcspecies = true)
